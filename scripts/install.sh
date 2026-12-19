@@ -40,6 +40,9 @@ START=$(date +%s)
 [ "$(uname -s)" = Darwin ] || fail "Fennick runs on macOS only."
 MACOS_MAJOR=$(sw_vers -productVersion | cut -d. -f1)
 [ "$MACOS_MAJOR" -ge 14 ] || fail "Fennick needs macOS 14 or newer (this Mac has $(sw_vers -productVersion))."
+if [ "$(uname -m)" = x86_64 ] && [ "$(sysctl -n sysctl.proc_translated 2>/dev/null || echo 0)" != 1 ]; then
+  echo "    Intel Mac: using ready-made packages built for Intel (FENNICK.md, \"Intel Macs\")."
+fi
 
 # ---------------------------------------------------------------- Python brain
 step "Python brain (.venv)"
@@ -55,11 +58,20 @@ pick_python() {
   done
   return 1
 }
+# Fennick: a .venv on Python 3.14 (what uv picks when nothing older is on the
+# Mac) has no on-device speech, and on an Intel Mac it led to a failed source
+# build. With uv here, such a .venv is made again on 3.13.
+if [ -n "$UV" ] && [ -x "$VENV/bin/python" ] && "$VENV/bin/python" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 14) else 1)' 2>/dev/null; then
+  echo "    replacing the Python 3.14 .venv with Python 3.13 (on-device speech and Intel Macs need it)"
+  rm -rf "$VENV"
+fi
 if [ ! -x "$VENV/bin/python" ] || ! "$VENV/bin/python" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 11) else 1)' 2>/dev/null; then
   rm -rf "$VENV"
   if [ -n "$UV" ]; then
-    # On-device speech has no wheels for 3.14 yet: prefer 3.12 or 3.13 if one is here.
+    # On-device speech has no wheels for 3.14 yet: prefer 3.12 or 3.13 if one
+    # is here, else let uv download 3.13 (it has Intel and Apple silicon builds).
     "$UV" venv --quiet --no-python-downloads --python ">=3.12,<3.14" "$VENV" 2>/dev/null \
+      || "$UV" venv --quiet --python 3.13 "$VENV" 2>/dev/null \
       || "$UV" venv --quiet --python ">=3.11" "$VENV"
   else
     PY="$(pick_python)" || fail "Python 3.11 or newer is missing. Install uv (https://docs.astral.sh/uv/) or Python from python.org or Homebrew (brew install python)."

@@ -2,7 +2,7 @@
 
 Fennick is your own copy of [Freefall](https://github.com/walidboulanouar/freefall), the free (MIT) voice and screen helper for Mac, renamed and given its own icon. You talk or type, and it looks at your screen and does the clicking and typing for you.
 
-It needs a Mac with Apple silicon (M1 or newer) and macOS 14 or newer.
+It runs on macOS 14 or newer, on Apple silicon (M1 or newer) or on an Intel Mac. Freefall itself supports only Apple silicon; Fennick adds Intel support (see "Intel Macs" below).
 
 ## Build and open Fennick on your Mac
 
@@ -35,6 +35,19 @@ It needs a Mac with Apple silicon (M1 or newer) and macOS 14 or newer.
 To put it in your Applications folder, drag `app/build/Fennick.app` there after building.
 
 Something not working? Run `make doctor` in the same folder. It checks permissions, keys and models and says how to fix each problem in plain words.
+
+## Intel Macs
+
+Freefall's build stops on Intel Macs at one Python package, `cryptography`, which stopped shipping ready-made Intel versions at 49.0. Fennick fixes that two ways:
+
+- On an Intel Mac it installs `cryptography` 48.0.1, the last version with a ready-made Intel build. Fennick only uses that package in the built-in updater, which is off, and in sign-in code for outside tools. The one security fix since 48.0.1 is in a part (PKCS7 decryption) that Fennick never uses.
+- It builds the brain on Python 3.13 instead of 3.14. uv downloads 3.13 by itself if your Mac doesn't have it. On 3.14, on-device speech isn't available.
+
+Everything else works the same on Intel. On-device speech (Settings > Voice) is slower: the small Whisper model takes about 2 seconds a sentence, and the larger ones can take 10 seconds. Cloud speech and typing are as fast as on any Mac.
+
+If an earlier build left a `.venv` folder on Python 3.14, `make app` replaces it by itself.
+
+If you'd rather have the newest `cryptography` anyway, you can build it from source: install Homebrew's `openssl@3` and Rust (rustup.rs), then run `export OPENSSL_DIR="$(brew --prefix openssl@3)"` and `.venv/bin/python -m pip install --no-binary cryptography cryptography==51.0.1` in the Fennick folder. This is optional.
 
 ## Using your own model server (for example vLLM on RunPod)
 

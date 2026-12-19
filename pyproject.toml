@@ -31,7 +31,15 @@ dependencies = [
   "cffi==2.1.1",
   "pycparser==3.12",
   "click==8.5.1",
-  "cryptography==51.0.1",
+  # Fennick: cryptography stopped shipping Intel Mac wheels at 49.0, so an
+  # Intel Mac takes 48.0.1 (its last ready-made universal2 wheel) instead of a
+  # Rust + OpenSSL source build. Fennick only loads cryptography in the
+  # built-in updater (turned off, Brand.builtInUpdates) and in mcp's OAuth
+  # sign-in code; the one security fix since 48 (CVE-2026-69247) is in
+  # PKCS7 decryption, which nothing here calls. FENNICK.md says how to build
+  # 51.0.1 from source on Intel if you want it anyway.
+  "cryptography==51.0.1; sys_platform != 'darwin' or platform_machine != 'x86_64'",
+  "cryptography==48.0.1; sys_platform == 'darwin' and platform_machine == 'x86_64'",
   "httpx-sse==0.4.3",
   "jsonschema==4.26.0",
   "jsonschema-specifications==2025.9.1",
