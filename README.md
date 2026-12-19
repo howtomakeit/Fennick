@@ -1,3 +1,5 @@
+> **This is Fennick**, a renamed copy of Freefall. Start with [FENNICK.md](FENNICK.md) for how to build it on your Mac and what was changed. Everything below is Freefall's original README.
+
 <h1 align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/freefall-logo-dark.png">

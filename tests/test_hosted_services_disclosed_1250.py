@@ -137,7 +137,7 @@ def test_the_linux_appimage_starts_its_brain_with_only_named_hosted():
     app_run = (Path(__file__).resolve().parents[1] / "clients/linux/packaging/AppRun").read_text()
     code = [ln.strip() for ln in app_run.splitlines() if not ln.strip().startswith("#")]
     assert "( brain --only-named-hosted ) &" in code
-    assert 'brain) shift; brain "$@" ;;' in code  # `Freefall.AppImage brain` by hand: unchanged
+    assert 'brain) shift; brain "$@" ;;' in code  # `Fennick.AppImage brain` by hand: unchanged
 
 
 def test_session_created_reports_speech_to_text():
