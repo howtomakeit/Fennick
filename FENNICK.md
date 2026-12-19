@@ -62,11 +62,10 @@ From the command line you can also use `vllm:<model>` with `[base_urls] vllm = "
 
 ## Getting updates
 
-Freefall's authors keep improving it. To pull their changes into Fennick:
+Freefall's authors keep improving it. The folder already knows where Freefall lives (it's called `upstream`), so pulling their changes into Fennick is:
 
 ```
 cd ~/fennick
-git remote add upstream https://github.com/walidboulanouar/freefall.git   # first time only
 git pull upstream main
 make app
 ```
