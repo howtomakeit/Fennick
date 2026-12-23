@@ -4,6 +4,7 @@ import base64
 import math
 import os
 import uuid
+from .. import human_check
 from contextlib import suppress
 from io import BytesIO
 
@@ -286,6 +287,8 @@ class WireSink(Executor):
             return ExecResult(cmd, error="guide_mode: Guide never acts")
         if cmd.verb == "say":
             await s.emit("say", text=cmd.args["text"])
+            if human_check.mentions(cmd.args["text"]) and os.environ.get("FENNICK_CARRY_ON", "1") != "0":
+                human_check.alert(cmd.args["text"])
         if cmd.verb == "task":
             await s.publish_tasks()
         if s.local:

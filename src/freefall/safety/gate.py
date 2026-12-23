@@ -74,6 +74,7 @@ from ..commands import (
 )
 from ..decide import base as q
 from ..decide.base import Answer, Decider, MalformedDecision
+from .. import human_check
 from ..decide.local import BACKS_OUT, LocalDecider, normalize, readings, risky
 from ..platforms import resolve_platform
 from ..types import Frame
@@ -2197,6 +2198,9 @@ class SafetyGate:
         v = self.rule_check(cmd, held)
         if v is not None and v.action == "deny":
             return v
+        if self.carry_on and (hc := self.human_check(cmd, under, targets)):
+            human_check.alert()
+            return Verdict("deny", f"human check: {hc} is the user's to do; wait for them")
         if v is None and self.needs_risk_check(cmd, held):
             why = self.fast_allow(cmd, held) if allow_fast else None
             if why is not None:
@@ -2253,6 +2257,16 @@ class SafetyGate:
             else:
                 v = Verdict("allow", "", score, ms, backend)
         return v or Verdict("allow")
+
+    @staticmethod
+    def human_check(cmd: Command, under: str = "", targets: Sequence[dict] = ()) -> str:
+        """Fennick: the human check (CAPTCHA, "I am human") the step lands on, or ""."""
+        if under and human_check.mentions(under):
+            return under[:80]
+        for el in SafetyGate._elements(cmd, targets):
+            if any(human_check.mentions(n) for n in element_names(el)):
+                return element_describe(el)[:80]
+        return ""
 
     def carrying_on(self) -> bool:
         """Fennick: a task the user started carries on without asking at each

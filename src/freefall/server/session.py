@@ -75,6 +75,14 @@ CARRY_ON_HINT = (
     "asks for that by itself."
 )
 
+HUMAN_CHECK_HINT = (
+    "Human checks: if the screen shows a CAPTCHA, an \"I am human\" or \"I'm not a robot\" box, a press-and-hold "
+    "check or any other check that asks the user to prove they are human, never click, solve or skip it. Write "
+    'say "Human check on screen: please finish it, I\'ll wait." (that sounds a loud alert), then wait 10000 and '
+    "look again. When it is gone, carry on with the task. If it is still there after 6 looks, write "
+    'done "Paused at a human check. Say continue when you have finished it."'
+)
+
 
 def carry_on():
     """Fennick: a task the user started runs without asking at every step
@@ -1069,6 +1077,7 @@ class Session:
             b.private_hints.append(hint)  # in the prompt, never in the run log
         if planning and not guide and carry_on():
             b.hints.append(CARRY_ON_HINT)
+            b.hints.append(HUMAN_CHECK_HINT)
         if planning and not guide and (earlier := self.history):
             hint = history_hint(earlier)
             b.hints.append(hint)
