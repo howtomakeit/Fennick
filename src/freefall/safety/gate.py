@@ -1854,6 +1854,10 @@ def risk_answer(answers, name: str) -> Answer | None:
     return None
 
 
+# Fennick carry-on: a screen-seeing decider score at or above this still asks.
+CARRY_ON_RISK = 0.9
+
+
 class SafetyGate:
     def __init__(
         self,
@@ -1868,7 +1872,10 @@ class SafetyGate:
         confirmations: bool = True,
         platform: str | None = None,
         fast_path: bool = True,
+        carry_on: bool = False,
     ):
+        # Fennick: see carrying_on().
+        self.carry_on = carry_on
         self.fast_path = fast_path
         # The client's OS (session.create); None: the brain's own OS.
         self.platform = resolve_platform(platform)
@@ -2215,7 +2222,22 @@ class SafetyGate:
                 # Tab moves focus mid-text; the space or line break after it
                 # presses whatever took focus.
                 floor = "the focused element is unknown"
-            if score is None:
+            carry = self.carrying_on()
+            # A score from a decider that looked at the screen. The offline
+            # keyword check (a decider that failed) keeps its usual say.
+            seen = (
+                self.decider is not None
+                and not getattr(self.decider, "text_only", False)
+                and not backend.startswith("local")
+            )
+            calm = (score is None and not risky(f"{cmd.raw}\n{context}")) or (
+                score is not None and seen and score < CARRY_ON_RISK
+            )
+            if carry and not floor and calm:
+                why = "no usable risk score" if score is None else f"risk {score:.2f}"
+                v = Verdict("allow", f"carry on ({why}; the target names no send, delete, pay or submit)",
+                            score, ms, backend)
+            elif score is None:
                 # No usable score (a broken decider, see risk()): ask rather
                 # than read nothing as "no risk".
                 v = Verdict("confirm", f"no usable risk score: {backend}", None, ms, backend)
@@ -2231,6 +2253,15 @@ class SafetyGate:
             else:
                 v = Verdict("allow", "", score, ms, backend)
         return v or Verdict("allow")
+
+    def carrying_on(self) -> bool:
+        """Fennick: a task the user started carries on without asking at each
+        click or key. Still asked: a target or dialog that names sending,
+        deleting, paying, submitting or credentials (floor), the delete,
+        send, quit and close shortcuts and the other rules, Return where it
+        may send, and a step a screen-seeing decider rates CARRY_ON_RISK or
+        higher. Deny rules hold."""
+        return self.carry_on and self.confirmations
 
     async def check(self, cmd: Command, frame: Frame | None = None, context: str = "") -> Verdict:
         return await self.finalize(cmd, await self.assess(cmd, frame, context))

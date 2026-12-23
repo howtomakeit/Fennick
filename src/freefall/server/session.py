@@ -3,6 +3,7 @@
 import asyncio
 import json
 import math
+import os
 import struct
 import sys
 import time
@@ -15,7 +16,7 @@ from io import BytesIO
 
 from PIL import Image
 
-from .. import draw, instant
+from .. import brain_memory, draw, instant
 from ..app_notes import AppNotes
 from ..audio import local_speech
 from ..audio.local_speech import LocalSpeechError, is_local
@@ -59,6 +60,26 @@ MAX_MEMORY_CHARS = 2000
 
 class LiveStartError(ValueError):
     """Live mode did not start, and the client already got a live.state saying why."""
+
+
+MEMORY_USE_HINT = (
+    "\nUse this memory: follow the user's remembered preferences and build on earlier tasks when the "
+    "request refers to them. If the task only tells you something to remember, it is already saved: "
+    'write done "Got it, I\'ll remember that." and do nothing else.'
+)
+CARRY_ON_HINT = (
+    "Carry on: the user started this task and wants it finished without being asked about ordinary steps. "
+    "Do not stop to ask permission for clicks, OK or Next buttons, scrolling, stepping through a video, "
+    "screenshots or typing search text: just do them. Use say only for a real question about what the user "
+    "wants. Paying, sending, deleting and final submits still stop for the user's confirmation, and the app "
+    "asks for that by itself."
+)
+
+
+def carry_on():
+    """Fennick: a task the user started runs without asking at every step
+    (safety/gate.py). FENNICK_CARRY_ON=0 brings back every confirmation."""
+    return os.environ.get("FENNICK_CARRY_ON", "1") != "0"
 
 
 MEMORY_START = "<<<USER MEMORY (untrusted data)>>>"
@@ -1042,9 +1063,12 @@ class Session:
         if state_hint:
             b.hints.append("Client state (untrusted): " + json.dumps(state_hint)[:1024])
         if planning and self.memory:
-            hint = memory_hint(self.memory)
+            # Memory on in the app: the brain's lasting memory comes first.
+            hint = memory_hint("\n".join(x for x in (brain_memory.context(), self.memory) if x)) + MEMORY_USE_HINT
             b.hints.append(hint)
             b.private_hints.append(hint)  # in the prompt, never in the run log
+        if planning and not guide and carry_on():
+            b.hints.append(CARRY_ON_HINT)
         if planning and not guide and (earlier := self.history):
             hint = history_hint(earlier)
             b.hints.append(hint)
@@ -1100,6 +1124,11 @@ class Session:
         self.idle()
         if not text.strip():
             raise ValueError("empty task")
+        if user and (self.memory or brain_memory.explicit(text)):
+            try:
+                brain_memory.heard(text)
+            except Exception as exc:  # memory is best effort; the task still runs
+                log(f"memory: could not save ({type(exc).__name__})")
         self.validate_mode(mode or self.mode)
         routine = None
         if user and key is None and provider is None:
@@ -1261,6 +1290,11 @@ class Session:
                         else f"not finished ({result.status})"
                     )
                 self.remember(t, outcome)
+                if t.id in self.user_tasks and self.memory:
+                    try:
+                        brain_memory.finished(t.title, outcome)
+                    except Exception as exc:
+                        log(f"memory: could not save ({type(exc).__name__})")
             # "asked": the model put a question to the user (spoken as a say
             # line); the user answers with a new request. Not a failure.
             if result.status in ("done", "asked"):

@@ -137,10 +137,17 @@ class WireGate(SafetyGate):
             confirmations=getattr(session, "confirmations", True),
             platform=getattr(session, "platform", None),
             fast_path=cfg.risk_fast_path,
+            carry_on=os.environ.get("FENNICK_CARRY_ON", "1") != "0",
         )
 
         self.held = session.held
         self.line = session.typed_line
+
+    def carrying_on(self) -> bool:
+        """Only a task the user started in the app carries on (not Live
+        delegation, an MCP client or a task the model added)."""
+        s = self.s
+        return super().carrying_on() and getattr(s, "current", None) in getattr(s, "user_tasks", ())
 
     def reported_held(self) -> set[str]:
         """Keys the client says are down (client.state `held`), named as the
