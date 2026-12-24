@@ -16,7 +16,7 @@ Fennick is a copy of [Freefall](https://github.com/walidboulanouar/freefall), th
 - **Companion colour** (`app/Sources/FreefallClient/UI/Theme.swift`): `defaults write local.fennick.app buddyColor blue|green|orange|#hex`.
 - **Intel speech** (`src/freefall/audio/local_speech.py`): on an Intel Mac without VNNI, the int8 speech models (Parakeet v3, Whisper Small, Whisper Turbo) are skipped because they invent text there. `FREEFALL_ALLOW_INT8_SPEECH=1` overrides.
 - **Pin tools** (`scripts/dmg_brain.py`): understand `platform_machine` and `or` markers, for the Intel `cryptography` pin.
-- **GitHub settings:** Freefall's CODEOWNERS, release and scorecard workflows are removed, since they are for the Freefall project's own releases.
+- **GitHub settings:** Freefall's CODEOWNERS file and scorecard workflow are removed, since they belong to the Freefall project. The release workflow stays but only runs when a version tag is pushed.
 
 ## Getting updates
 
