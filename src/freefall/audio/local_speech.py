@@ -31,6 +31,37 @@ import httpx
 
 RATE = 16_000
 THREADS = 4  # more is slower for Parakeet on the machines measured
+
+# Models whose encoder is int8. ONNX Runtime's int8 math overflows on x86
+# CPUs without VNNI (Intel Macs), so these invent text there (Canary already
+# ships a full-precision encoder for this reason).
+INT8_ENCODER = ("parakeet:v3", "whisper:small", "whisper:turbo")
+INT8_SHORT = "This speech model garbles on Intel Macs"
+INT8_WHY = (
+    "This speech model gives made-up text on Intel Macs (their CPUs lack the VNNI instructions its "
+    "8-bit encoder needs). Pick Cloud or Canary 180M Flash in Settings > Voice. "
+    "Using Apple's on-device speech for now."
+)
+
+
+def int8_garbles() -> bool:
+    """True on an Intel Mac whose CPU has no VNNI (all Intel MacBooks)."""
+    if os.environ.get("FREEFALL_ALLOW_INT8_SPEECH") == "1" or sys.platform != "darwin":
+        return False
+    import platform
+    import subprocess
+
+    if platform.machine().lower() not in ("x86_64", "amd64"):
+        return False
+    try:
+        flags = subprocess.run(
+            ["/usr/sbin/sysctl", "-n", "machdep.cpu.leaf7_features", "machdep.cpu.features"],
+            capture_output=True, text=True, timeout=2,
+        ).stdout.upper()
+    except Exception:
+        flags = ""
+    return "VNNI" not in flags
+
 CHUNK = 1 << 20
 
 
@@ -217,6 +248,8 @@ def problem(spec: str) -> str | None:
         return NO_RUNTIME
     if not installed(spec):
         return f"The speech model {spec} is not downloaded. {fix}"
+    if spec in INT8_ENCODER and int8_garbles():
+        return INT8_WHY
     return None
 
 
@@ -375,7 +408,7 @@ def _run(spec: str, pcm: bytes | None, rate: int = RATE, language_hint: str = ""
     with _lock:
         if _model is None or _model.spec != spec:
             if why := problem(spec):
-                raise LocalSpeechError(why)
+                raise LocalSpeechError(INT8_SHORT if why == INT8_WHY else why, why)
             _model = None  # free the other one first
             _model = Model(spec)
         return _model.transcribe(pcm, rate, language_hint) if pcm is not None else ""
