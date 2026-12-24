@@ -145,5 +145,13 @@ def test_markers_are_evaluated_strictly(dmg):
     assert not dmg._for_platform("pywin32==312; sys_platform == 'win32'", "darwin", "3.13")
     both = "onnx-asr==0.10.0; python_version >= '3.12' and python_version < '3.14'"
     assert dmg._for_platform(both, "win32", "3.13") and not dmg._for_platform(both, "win32", "3.14")
+    # Fennick: platform_machine and `or` are understood (the Intel Mac cryptography pin).
+    intel = "cryptography==48.0.1; sys_platform == 'darwin' and platform_machine == 'x86_64'"
+    rest = "cryptography==51.0.1; sys_platform != 'darwin' or platform_machine != 'x86_64'"
+    assert not dmg._for_platform(intel, "darwin", "3.13") and dmg._for_platform(rest, "darwin", "3.13")
+    assert dmg._for_platform(intel, "darwin", "3.13", "x86_64") and not dmg._for_platform(rest, "darwin", "3.13", "x86_64")
+    assert dmg._for_platform(rest, "win32", "3.13") and not dmg._for_platform(intel, "win32", "3.13")
     with pytest.raises(SystemExit, match="unsupported marker"):
-        dmg._for_platform("x==1; platform_machine == 'arm64'", "darwin", "3.13")
+        dmg._for_platform("x==1; implementation_name == 'cpython'", "darwin", "3.13")
+    with pytest.raises(SystemExit, match="unsupported marker"):
+        dmg._for_platform("x==1; (sys_platform == 'darwin')", "darwin", "3.13")

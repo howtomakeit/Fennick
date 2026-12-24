@@ -151,24 +151,38 @@ _OPS = {
 }
 
 
-def _for_platform(dep: str, platform: str, py_minor: str) -> bool:
+def _for_platform(dep: str, platform: str, py_minor: str, machine: str | None = None) -> bool:
     """Whether a dependency applies on sys.platform `platform` with Python
-    `py_minor`. Understood: `sys_platform == / != '...'` and
-    `python_version <op> 'X.Y'` clauses joined by `and`; any other marker stops
-    the build rather than guess."""
+    `py_minor` on CPU `machine` (default: arm64 on darwin, the DMG's only
+    CPU, else x86_64). Understood: `sys_platform == / != '...'`,
+    `platform_machine == / != '...'` and `python_version <op> 'X.Y'` clauses
+    joined by `and`, and groups of those joined by `or` (no parentheses); any
+    other marker stops the build rather than guess."""
     if ";" not in dep:
         return True
-    ok = True
-    for clause in re.split(r"\s+and\s+", dep.split(";", 1)[1].strip()):
-        m = re.fullmatch(r"(sys_platform|python_version)\s*(==|!=|>=|<=|>|<)\s*['\"]([A-Za-z0-9.]+)['\"]", clause)
-        if not m or (m.group(1) == "sys_platform" and m.group(2) not in ("==", "!=")):
-            raise SystemExit(f"error: unsupported marker in dependency {dep!r}")
-        key, op, value = m.groups()
-        if key == "sys_platform":
-            ok &= _OPS[op](platform, value)
-        else:
-            ok &= _OPS[op](tuple(map(int, py_minor.split("."))), tuple(map(int, value.split("."))))
-    return ok
+    if machine is None:
+        machine = "arm64" if platform == "darwin" else "x86_64"
+    marker = dep.split(";", 1)[1].strip()
+    if "(" in marker or ")" in marker:
+        raise SystemExit(f"error: unsupported marker in dependency {dep!r}")
+    any_ok = False
+    for group in re.split(r"\s+or\s+", marker):
+        ok = True
+        for clause in re.split(r"\s+and\s+", group.strip()):
+            m = re.fullmatch(
+                r"(sys_platform|platform_machine|python_version)\s*(==|!=|>=|<=|>|<)\s*['\"]([A-Za-z0-9._]+)['\"]", clause
+            )
+            if not m or (m.group(1) != "python_version" and m.group(2) not in ("==", "!=")):
+                raise SystemExit(f"error: unsupported marker in dependency {dep!r}")
+            key, op, value = m.groups()
+            if key == "sys_platform":
+                ok &= _OPS[op](platform, value)
+            elif key == "platform_machine":
+                ok &= _OPS[op](machine, value)
+            else:
+                ok &= _OPS[op](tuple(map(int, py_minor.split("."))), tuple(map(int, value.split("."))))
+        any_ok |= ok
+    return any_ok
 
 
 def pinned(
