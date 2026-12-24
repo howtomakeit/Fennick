@@ -12,11 +12,56 @@ public enum Theme {
         })
     }
 
+    /// Fennick: the companion's colour, set with
+    /// `defaults write local.fennick.app buddyColor blue` ("blue" is baby blue,
+    /// "green" is sage green, "orange" the original, or a hex like "#7EC8F2").
+    /// Read each time a colour is drawn, so a change shows after a reopen.
+    static func buddyHex() -> UInt32? {
+        guard let raw = UserDefaults.standard.string(forKey: "buddyColor")?
+            .trimmingCharacters(in: .whitespacesAndNewlines).lowercased(), !raw.isEmpty else { return nil }
+        switch raw {
+        case "orange", "default", "original": return nil
+        case "blue", "babyblue", "baby blue", "baby-blue": return 0x7EC8F2
+        case "green", "sage", "sage green", "martha", "martha stewart green": return 0x8FAE8B
+        default:
+            let hex = raw.hasPrefix("#") ? String(raw.dropFirst()) : raw
+            guard hex.count == 6, let v = UInt32(hex, radix: 16) else { return nil }
+            return v
+        }
+    }
+
+    /// `a` moved toward `b` by `t` (0...1), per channel.
+    static func mix(_ a: UInt32, _ b: UInt32, _ t: CGFloat) -> UInt32 {
+        func part(_ shift: UInt32) -> UInt32 {
+            let x = CGFloat((a >> shift) & 0xFF), y = CGFloat((b >> shift) & 0xFF)
+            return UInt32(min(255, max(0, (x * (1 - t) + y * t).rounded()))) << shift
+        }
+        return part(16) | part(8) | part(0)
+    }
+
+    /// The companion's colour family: `shade` 0 the colour, 1 lighter, -1 deeper.
+    /// With no buddyColor set it is the original orange.
+    static func accent(_ light: UInt32, _ dark: UInt32, shade: Int = 0, la: CGFloat = 1, da: CGFloat = 1) -> Color {
+        Color(nsColor: NSColor(name: nil) { app in
+            let isDark = app.bestMatch(from: [.darkAqua, .vibrantDark, .accessibilityHighContrastDarkAqua]) != nil
+            guard let base = Theme.buddyHex() else {
+                return isDark ? NSColor(hex: dark, alpha: da) : NSColor(hex: light, alpha: la)
+            }
+            var c = isDark ? Theme.mix(base, 0xFFFFFF, 0.08) : base
+            if shade > 0 {
+                c = Theme.mix(c, 0xFFFFFF, 0.30)
+            } else if shade < 0 {
+                c = Theme.mix(c, 0x000000, 0.20)
+            }
+            return NSColor(hex: c, alpha: isDark ? da : la)
+        })
+    }
+
     public enum Palette {
-        public static let canopy = dynamic(0xFF6233, 0xFF7246)
-        public static let canopyHi = dynamic(0xFF8F61, 0xFF9C73)
-        public static let canopyDeep = dynamic(0xE34A1C, 0xF0582B)
-        public static let canopySoft = dynamic(0xFF6233, 0xFF7246, la: 0.12, da: 0.16)
+        public static let canopy = accent(0xFF6233, 0xFF7246)
+        public static let canopyHi = accent(0xFF8F61, 0xFF9C73, shade: 1)
+        public static let canopyDeep = accent(0xE34A1C, 0xF0582B, shade: -1)
+        public static let canopySoft = accent(0xFF6233, 0xFF7246, la: 0.12, da: 0.16)
         public static let sky = dynamic(0x5E9BFF, 0x7EAFFF)
         public static let hold = dynamic(0xF2A600, 0xFFBB2E)
         public static let holdDeep = dynamic(0xD48A00, 0xE8A010)
