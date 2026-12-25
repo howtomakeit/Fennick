@@ -50,14 +50,32 @@ A request goes through five steps:
 - **Ask first** before anything risky: paying, sending, deleting, submitting, signing in, and quitting or closing apps.
 - **Wait for you at "I am human" checks.** Fennick never touches a CAPTCHA. It plays an alert, shows a notification and waits.
 - **Run on Intel Macs** as well as Apple silicon.
-- **Use the model you pick:** OpenAI, Anthropic, Google Gemini or OpenRouter with your own key, or your own model server. The Demo model needs no key, to try it out.
+- **Use the model you pick:** OpenRouter, OpenAI, Anthropic or Google Gemini with your own key, or your own model server. The Demo model needs no key, to try it out.
 - **Look how you like:** make the on-screen companion baby blue, sage green, orange or any colour.
 
 ## What you need
 
 - A Mac with macOS 14 (Sonoma) or newer, on Apple silicon (M1 or newer) or Intel.
-- A key for an AI model that can read pictures, or your own model server.
+- Two API keys: **OpenRouter** for the thinking and **OpenAI** for speech. (Any one supported provider works too, or your own model server.)
 - About 15 minutes for the first build.
+
+## Keys and cost
+
+Fennick runs on pay-as-you-go API keys, so you pay only for what you use.
+
+| Key | What it does | Where it goes in Fennick |
+|---|---|---|
+| **OpenRouter** ([openrouter.ai](https://openrouter.ai)) | The brain: plans each step. One key reaches models from many companies. | Settings > Models: pick OpenRouter, paste the key, pick a model |
+| **OpenAI** ([platform.openai.com](https://platform.openai.com)) | The ears: turns your voice into text | Settings > Models: pick OpenAI and paste the key, then Settings > Voice: pick Cloud |
+
+Keys are kept in your Mac's Keychain.
+
+**What it costs:** in my own use, a typical request costs a fraction of a cent. It depends on the model you pick and how many steps a task takes, so check your providers' usage pages for the real numbers.
+
+**Tip: put a spending limit on each key.** I always do, so a runaway task can't run up a bill.
+
+- **OpenRouter:** give the key a credit limit. OpenRouter limits can reset daily, weekly or monthly, so a daily cap works.
+- **OpenAI:** limits are monthly. On the API keys page, edit the key, and under Monthly spend limit pick **Set hard limit**. You can also set one for the whole project in Settings > Limits, with **Enforce a hard limit** turned on.
 
 ## Install
 
