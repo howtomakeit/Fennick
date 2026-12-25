@@ -1,15 +1,17 @@
-# Fennick: changes from Freefall
+# Developing Fennick
 
-Fennick is a copy of [Freefall](https://github.com/walidboulanouar/freefall), the free (MIT) voice and screen helper for Mac, renamed, with its own icon, Intel Mac support and a few additions. How to install and use it is in [README.md](README.md). This page is for anyone reading or changing the code.
+This page is for anyone reading or changing Fennick's code. How to install and use it is in [README.md](README.md).
 
-## What was changed from Freefall
+Fennick started from the open-source Freefall project (MIT License), so its internal code names still say `freefall`. Keeping them lets Fennick pull in fixes from that project without renaming thousands of lines.
+
+## What Fennick changed from the original project
 
 - The app is called **Fennick** everywhere you see it: the app name, menu bar, setup screens, settings, the permission prompts, and the assistant's own name in its instructions ("You are Fennick").
 - Its own app identity (`local.fennick.app`) and its own folders (`~/Library/Application Support/Fennick`, `~/Library/Logs/Fennick`), so it never mixes with a real Freefall install. Keys you save in Fennick are kept in your Mac's Keychain under Fennick's name.
 - A new fennec fox icon.
 - The built-in updater is turned off (`Brand.builtInUpdates` in `app/Sources/FreefallCore/Brand.swift`). It checks Freefall's releases, which would offer Freefall builds, not Fennick.
 - Internal code names (the `freefall` Python package, the `freefall` command, the `FreefallApp` code folders, the `FREEFALL_` settings and `~/.config/freefall`) stay as they were. That keeps the copy working and lets you pull in Freefall's future fixes.
-- The Windows and Linux versions in `clients/` and the docs in `docs/` are left as Freefall's originals.
+- The original project's website, README, logos and sponsor images are removed. The Windows and Linux clients in `clients/` are kept as they were and aren't Fennick's focus.
 - **Memory** (`src/freefall/brain_memory.py`, `server/session.py`): remembers what you ask it to and your recent tasks in `~/.fennick/brain-memory.json` (only on your Mac, mode 0600). Follows the Memory switch in Settings. `FENNICK_MEMORY=0` turns it off.
 - **Carry on** (`safety/gate.py`, `server/dispatch.py`): a task you started no longer asks before every ordinary click, scroll or keypress. It still asks before paying, sending, deleting, submitting, entering credentials, risky dialogs and quitting or closing apps. `FENNICK_CARRY_ON=0` brings back asking at every step.
 - **Human checks** (`src/freefall/human_check.py`): Fennick never clicks a CAPTCHA or "I am human" box. It plays an alert three times, shows a notification and waits for you. `FENNICK_HUMAN_ALERT=0` turns the alert off.
@@ -18,9 +20,9 @@ Fennick is a copy of [Freefall](https://github.com/walidboulanouar/freefall), th
 - **Pin tools** (`scripts/dmg_brain.py`): understand `platform_machine` and `or` markers, for the Intel `cryptography` pin.
 - **GitHub settings:** Freefall's CODEOWNERS file, Dependabot settings and scorecard workflow are removed, and CodeQL no longer runs weekly, since those belong to the Freefall project and would spend Actions minutes on a private copy. The release workflow stays but only runs when a version tag is pushed.
 
-## Getting updates
+## Pulling in fixes from the original project
 
-A fresh clone doesn't know where Freefall lives yet, so add it once, then pull its changes:
+Add the original project once, then pull its changes:
 
 ```
 cd ~/fennick
@@ -36,7 +38,7 @@ If git says a file has a conflict, it is usually a line where Freefall changed s
 The plan is one Fennick app with modes, such as Fennick Photo or Fennick 360, each locked to one app with its own guide. None are built yet. When you add the first one, these are the places:
 
 - `app/Sources/FreefallCore/Brand.swift`: list each mode (its name, the one app it works in, its guide text).
-- Freefall already has the two pieces a mode needs. **Private mode: one app** locks Fennick to one app's windows (in Settings > Privacy), and **Notes for one app** gives instructions that apply only inside that app (also in Settings). A mode is mostly those two set together under one name.
+- Fennick already has the two pieces a mode needs. **Private mode: one app** locks Fennick to one app's windows (in Settings > Privacy), and **Notes for one app** gives instructions that apply only inside that app (also in Settings). A mode is mostly those two set together under one name.
 - `src/freefall/brain/prompt.py`: where the assistant's instructions live, if a mode needs its own wording.
 
 ## Credit

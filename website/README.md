@@ -3,7 +3,7 @@
 `index.html` is the whole site: one page with its own styles, script and icon.
 Open it in a browser to look at it.
 
-The repository link in the page is set to `https://github.com/howtomakeit/fennick`.
+The repository link in the page is set to `https://github.com/howtomakeit/Fennick`.
 If the repository gets another name, search for that address in `index.html` and
 change it.
 

@@ -4,7 +4,7 @@
 
 <h1 align="center">Fennick</h1>
 
-<p align="center"><b>Say what you want done on your Mac. Fennick looks at the screen and does the clicking.</b></p>
+<p align="center"><b>A voice helper that works like a browser extension, but for your whole Mac.</b></p>
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="License: MIT"></a>
@@ -13,20 +13,50 @@
   <img src="https://img.shields.io/badge/Intel%20Mac-yes-informational" alt="Intel Mac">
 </p>
 
-Fennick is a voice and screen helper for the Mac. You hold a key and talk (or type), and it reads what is on your screen, plans the steps with the AI model you pick, and moves the mouse and keyboard for you. It lives in the menu bar as a small fox.
+Fennick lives in your menu bar as a small fox. Hold Control+Space and say what you want done, or type it. Fennick reads what is on your screen, works out the steps with the AI model you pick, and presses the buttons and types for you.
 
-Fennick is built on [Freefall](https://github.com/walidboulanouar/freefall), the open-source (MIT) Mac agent by the Freefall contributors. It keeps everything Freefall does and adds:
+## How it works
 
-- **Intel Mac support.** Builds and runs on Intel Macs as well as Apple silicon.
-- **Memory.** It remembers what you tell it ("remember that...", "from now on...", "I prefer...") and your recent tasks, across restarts. Kept only on your Mac.
-- **Fewer interruptions.** A task you started carries on through ordinary clicks, scrolls and keypresses. It still stops and asks before paying, sending, deleting, submitting, signing in, or quitting an app.
-- **A loud alert at "I am human" checks.** Fennick never touches a CAPTCHA. It plays an alert, shows a notification and waits for you.
-- **A colour you choose** for the on-screen companion: baby blue, sage green, the original orange, or any colour.
+A browser extension doesn't memorise every website. It reads each page's buttons, fields and links by their names and acts on them. Fennick does the same for every app on your Mac, using the labels macOS already keeps for each control (the Accessibility tree).
+
+| A browser extension | Fennick on your Mac |
+|---|---|
+| A background script that is always running | A menu bar helper, ready on Control+Space |
+| A content script that reads each page's buttons and fields | A reader that lists each app's buttons, fields and menus by name |
+| Clicks an element by its name | Presses a control by its name, with the mouse as a fallback |
+| Asks for permission once | Asks once for Screen Recording, Accessibility and the microphone |
+
+A request goes through five steps:
+
+1. **Ears:** your voice becomes text.
+2. **Fast path:** simple commands such as "open Google Chrome", "scroll down" or "new tab" run at once, with no AI call.
+3. **Eyes:** Fennick lists the named controls of the app in front, and takes a screenshot to see the rest.
+4. **Brain:** the model gets your words and that list, and answers with steps that name the control, such as press "Search", type "weather", press Return.
+5. **Hands and check:** Fennick does each step, looks again, and carries on until the task is done.
+
+### Why it works
+
+- **Labels before pixels.** Pressing a control by its name is faster and more reliable than guessing where to click on a picture.
+- **Simple things skip the AI.** Everyday commands run on the fast path straight away.
+- **The heavy lifting can happen in the cloud.** Speech and planning can run on a cloud provider, so an older Intel chip is never the bottleneck.
+- **It checks its own work.** After each step it looks at the screen again before going on.
+- **It remembers.** It keeps what you ask it to remember, and your recent tasks, on your Mac.
+
+## What it can do
+
+- **Control any app** you can use with a mouse and keyboard: open apps, fill in forms, search, move through menus.
+- **Remember** what you tell it ("remember that my work mail is in Outlook", "from now on use Safari") across restarts. Say "forget that" or "forget everything" to clear it.
+- **Keep going** through ordinary clicks and scrolls without asking at every step.
+- **Ask first** before anything risky: paying, sending, deleting, submitting, signing in, and quitting or closing apps.
+- **Wait for you at "I am human" checks.** Fennick never touches a CAPTCHA. It plays an alert, shows a notification and waits.
+- **Run on Intel Macs** as well as Apple silicon.
+- **Use the model you pick:** OpenAI, Anthropic, Google Gemini or OpenRouter with your own key, or your own model server. The Demo model needs no key, to try it out.
+- **Look how you like:** make the on-screen companion baby blue, sage green, orange or any colour.
 
 ## What you need
 
-- A Mac with macOS 14 (Sonoma) or newer. Apple silicon (M1 or newer) or Intel.
-- A key for an AI model that can read pictures, for example OpenAI, Anthropic, Google Gemini or OpenRouter. Or your own model server (see below). The built-in Demo model needs no key, to try it out.
+- A Mac with macOS 14 (Sonoma) or newer, on Apple silicon (M1 or newer) or Intel.
+- A key for an AI model that can read pictures, or your own model server.
 - About 15 minutes for the first build.
 
 ## Install
@@ -48,7 +78,7 @@ Fennick is built from source on your own Mac. There is no signed download yet.
    ```
 4. Get Fennick and build it:
    ```
-   git clone https://github.com/howtomakeit/fennick.git ~/fennick
+   git clone https://github.com/howtomakeit/Fennick.git ~/fennick
    cd ~/fennick
    make app
    make open
@@ -63,33 +93,29 @@ Something not working? Run `make doctor` in the Fennick folder. It checks permis
 
 ## Using it
 
-- **Push to talk:** hold Control+Space (Control+Shift+Space if your Mac has more than one keyboard layout), say what you want, let go. For example: "open Safari and search for the weather in Providence".
+- **Push to talk:** hold Control+Space (Control+Shift+Space if your Mac has more than one keyboard layout), say what you want, let go.
 - **Type instead:** click the fox in the menu bar and type.
 - **Stop:** press Esc twice, or say "stop" or "Fennick, stop". Touching the mouse or keyboard pauses it.
-- **Remember something:** "remember that my work email is in Outlook". **Forget:** "forget that" or "forget everything". Memory uses the Memory switch in Settings and is stored in `~/.fennick/brain-memory.json` on your Mac only.
+- **Memory:** uses the Memory switch in Settings, and is stored in `~/.fennick/brain-memory.json` on your Mac only.
 - **Companion colour:** run one of these in Terminal, then quit and reopen Fennick.
   ```
   defaults write local.fennick.app buddyColor blue     # baby blue
   defaults write local.fennick.app buddyColor green    # sage green
-  defaults write local.fennick.app buddyColor orange   # the original
+  defaults write local.fennick.app buddyColor orange   # orange
   defaults write local.fennick.app buddyColor "#7EC8F2"
   ```
 
-For advanced users, these brain settings (environment variables) turn the additions off: `FENNICK_CARRY_ON=0` (ask at every step), `FENNICK_MEMORY=0` (no memory), `FENNICK_HUMAN_ALERT=0` (no alert).
-
 ## Intel Macs
 
-Freefall supports only Apple silicon. Fennick fixes the three things that stop it on an Intel Mac:
+Fennick is tuned for Intel Macs as well as Apple silicon:
 
-- **The build.** The `cryptography` package stopped shipping ready-made Intel builds at version 49. On an Intel Mac, Fennick installs 48.0.1, the last one that has one, and builds the brain on Python 3.13 (uv downloads it for you). Fennick only uses `cryptography` in the built-in updater, which is off, and in sign-in code for outside tools. The security fix that came after 48.0.1 is in a part (PKCS7 decryption) Fennick doesn't use.
-- **Speech.** The Parakeet, Whisper Small and Whisper Turbo on-device speech models make up words on Intel CPUs (their 8-bit maths needs CPU instructions Intel MacBooks don't have). On an Intel Mac, Fennick skips them and uses Apple's on-device speech instead. For the best results, pick **Cloud** or **Canary 180M Flash** in Settings > Voice. Set `FREEFALL_ALLOW_INT8_SPEECH=1` to use them anyway.
-- **Speed.** Everything else works the same. On-device speech is slower on Intel; cloud speech and typing are as fast as on any Mac.
-
-`scripts/fennick-cloud-setup.sh` sets up a cloud-first profile for Intel Macs in one go: OpenAI for speech and planning, Background mode, and a reset of Fennick's permissions so macOS asks again. Save your OpenAI key in Fennick's Settings first. The script never reads or prints the key.
+- **It builds.** On an Intel Mac it uses the last version of the `cryptography` package with a ready-made Intel build (48.0.1), and builds the brain on Python 3.13, which uv downloads for you. Fennick only uses that package in sign-in code for outside tools and in the updater, which is off.
+- **Speech stays accurate.** Some on-device speech models make up words on Intel CPUs, so Fennick skips them there and uses Apple's on-device speech instead. For the best results, pick **Cloud** or **Canary 180M Flash** in Settings > Voice. Set `FREEFALL_ALLOW_INT8_SPEECH=1` to use them anyway.
+- **Cloud-first setup in one step.** `scripts/fennick-cloud-setup.sh` sets OpenAI for speech and planning, Background mode, and resets Fennick's permissions so macOS asks again. Save your OpenAI key in Fennick's Settings first. The script never reads or prints the key.
 
 ## Using your own model server
 
-Fennick can talk to any server that speaks the OpenAI chat format, such as vLLM, Ollama or LM Studio, on your Mac or on a rented GPU. Put the address in `~/.config/freefall/config.toml`:
+Fennick can talk to any server that speaks the OpenAI chat format, such as vLLM, Ollama or LM Studio, on your Mac or on a rented GPU. Put the address in `~/.config/freefall/config.toml` (the settings folder keeps its original name):
 
 ```toml
 [base_urls]
@@ -98,33 +124,27 @@ ollama = "https://your-server.example.com/v1"
 
 Then in **Settings > Models** pick **Local** and type the model name. A server that isn't on your Mac must use `https://`. The model has to understand pictures, because Fennick sends screenshots. A tunnel (for example SSH) that keeps the address at `http://127.0.0.1` is safer than a public address, since Fennick sends your screen to it.
 
-## What leaves your Mac
+## Safety and privacy
 
-Fennick sends screenshots and what you say only to the model and speech providers you pick. With a model on your own Mac, nothing leaves it. Keys are kept in your Mac's Keychain. Freefall's page [what leaves your computer](https://freefall.run/what-leaves-your-computer/) describes the same design in more detail.
+- Screenshots and what you say go only to the model and speech providers you pick. With a model on your own Mac, nothing leaves it.
+- Password fields are never read, and are blacked out in screenshots.
+- Keys are kept in your Mac's Keychain.
+- Esc twice stops everything, and touching the mouse or keyboard pauses it.
+- More detail is in [SECURITY.md](SECURITY.md).
 
-## Planned
+For advanced users, these brain settings (environment variables) turn Fennick's newer behaviour off: `FENNICK_CARRY_ON=0` (ask at every step), `FENNICK_MEMORY=0` (no memory), `FENNICK_HUMAN_ALERT=0` (no alert).
 
-- **Modes:** one Fennick app with focused modes, each locked to one app with its own guide (for example a photo-editing mode). Not built yet.
-- **Phone alerts:** an optional Telegram bot that tells you when Fennick needs you. Each person makes their own bot and pastes its token in Fennick's settings. Not built yet.
+## Coming later
 
-## Getting Freefall's updates
+- **Modes:** one Fennick app with focused modes, each locked to one app with its own guide, such as a photo-editing mode.
+- **Phone alerts:** an optional Telegram bot that tells you when Fennick needs you. Each person makes their own bot and pastes its token in Fennick's settings.
 
-The Freefall project keeps improving. To pull its changes into your copy:
+## For developers
 
-```
-cd ~/fennick
-git remote add upstream https://github.com/walidboulanouar/freefall.git   # once
-git pull upstream main
-make app
-```
-
-If git reports a conflict, it is usually a line where Freefall changed wording that Fennick renamed. Keep Fennick's name in that line.
-
-## More
-
-- [FENNICK.md](FENNICK.md): every change from Freefall, and where the code lives.
-- [FREEFALL-README.md](FREEFALL-README.md): Freefall's original README, the full reference for models, voice, settings and the command line.
+[DEVELOPING.md](DEVELOPING.md) explains where the code lives, what changed from the original project and how to pull in its updates.
 
 ## Credit and license
 
-Fennick is built on **Freefall** by the Freefall contributors, used under the MIT License. Huge thanks to them for making it open. Fennick is not made by or connected with the Freefall project. The license is in [LICENSE](LICENSE), and [NOTICE.md](NOTICE.md) says what Fennick changed.
+Fennick is open source under the MIT License ([LICENSE](LICENSE)). It started from the open-source Freefall project by the Freefall contributors, also under the MIT License; [NOTICE.md](NOTICE.md) has the details. Fennick is its own project and is not made by or connected with Freefall.
+
+Made by James · [Instagram @unorthodoxadhd](https://www.instagram.com/unorthodoxadhd/)
