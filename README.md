@@ -50,6 +50,7 @@ A request goes through five steps:
 - **Ask first** before anything risky: paying, sending, deleting, submitting, signing in, and quitting or closing apps.
 - **Wait for you at "I am human" checks.** Fennick never touches a CAPTCHA. It plays an alert, shows a notification and waits.
 - **Run on Intel Macs** as well as Apple silicon.
+- **Fennick 360:** a mode that locks Fennick to Insta360 Studio and already knows its layout and steps (import, Auto Frame, preset exports).
 - **Use the model you pick:** OpenRouter, OpenAI, Anthropic or Google Gemini with your own key, or your own model server. The Demo model needs no key, to try it out.
 - **Look how you like:** make the on-screen companion baby blue, sage green, orange or any colour.
 
@@ -131,6 +132,28 @@ Fennick is tuned for Intel Macs as well as Apple silicon:
 - **Speech stays accurate.** Some on-device speech models make up words on Intel CPUs, so Fennick skips them there and uses Apple's on-device speech instead. For the best results, pick **Cloud** or **Canary 180M Flash** in Settings > Voice. Set `FREEFALL_ALLOW_INT8_SPEECH=1` to use them anyway.
 - **Cloud-first setup in one step.** `scripts/fennick-cloud-setup.sh` sets OpenAI for speech and planning, Background mode, and resets Fennick's permissions so macOS asks again. Save your OpenAI key in Fennick's Settings first. The script never reads or prints the key.
 
+## Fennick 360 (Insta360 Studio mode)
+
+Fennick 360 locks Fennick to Insta360 Studio. In this mode Fennick only sees and acts in Studio, and it already knows where things are and the usual steps: importing, Auto Frame, exporting with presets, checking exports, timelapse and archiving originals. If a task needs another app, it says so.
+
+```
+bash scripts/fennick-360-mode.sh on     # Fennick works only in Insta360 Studio
+bash scripts/fennick-360-mode.sh off    # back to the whole screen
+```
+
+Heavy stitching and batch exports through Insta360's own SDK are planned for a Linux GPU server. That part isn't built yet, and the SDK comes through Insta360's application page.
+
+## Saving tokens
+
+Fennick is set up to keep each request cheap:
+
+- **Routine steps use a cheaper model.** Easy steps run on Claude Haiku 5.5 through OpenRouter. A task moves to the model you picked as soon as a step fails, gets refused, or the task passes 5 steps. Keep your main model picked in Settings > Models.
+- **The rules sent every step are cached** by OpenRouter, so that part costs much less on repeat steps.
+- **Each step sends the 70 most useful screen elements** instead of up to 150, with shorter memory and recent-task notes.
+- **Waiting at an "I am human" check** looks at the screen less often.
+
+To change it, set these brain settings (environment variables): `FENNICK_HELPER_MODEL=off` always uses your picked model, and `FENNICK_PROMPT_ELEMENTS=150` sends the full element list again.
+
 ## Using your own model server
 
 Fennick can talk to any server that speaks the OpenAI chat format, such as vLLM, Ollama or LM Studio, on your Mac or on a rented GPU. Put the address in `~/.config/freefall/config.toml` (the settings folder keeps its original name):
@@ -150,11 +173,11 @@ Then in **Settings > Models** pick **Local** and type the model name. A server t
 - Esc twice stops everything, and touching the mouse or keyboard pauses it.
 - More detail is in [SECURITY.md](SECURITY.md).
 
-For advanced users, these brain settings (environment variables) turn Fennick's newer behaviour off: `FENNICK_CARRY_ON=0` (ask at every step), `FENNICK_MEMORY=0` (no memory), `FENNICK_HUMAN_ALERT=0` (no alert).
+For advanced users, these brain settings (environment variables) turn Fennick's newer behaviour off: `FENNICK_CARRY_ON=0` (ask at every step), `FENNICK_MEMORY=0` (no memory), `FENNICK_HUMAN_ALERT=0` (no alert), `FENNICK_HELPER_MODEL=off` (no cheaper model for routine steps).
 
 ## Coming later
 
-- **Modes:** one Fennick app with focused modes, each locked to one app with its own guide, such as a photo-editing mode.
+- **More modes:** like Fennick 360, each locked to one app with its own guide, such as a photo-editing mode.
 - **Phone alerts:** an optional Telegram bot that tells you when Fennick needs you. Each person makes their own bot and pastes its token in Fennick's settings.
 
 ## For developers

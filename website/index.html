@@ -282,7 +282,7 @@ footer a{color:var(--ink);font-weight:700}
     <div>
       <h2>Coming later</h2>
       <ul>
-        <li><b>Modes</b> that lock Fennick to one app with its own guide, such as a photo-editing mode.</li>
+        <li><b>More modes</b> like Fennick 360, each locked to one app with its own guide, such as a photo-editing mode.</li>
         <li><b>Phone alerts</b> through a Telegram bot you make yourself, so Fennick can tell you when it needs you.</li>
       </ul>
       <p style="margin-top:12px">Neither is built yet. Follow the repo on GitHub to see them land.</p>
@@ -316,6 +316,8 @@ const feats=[
  ['shield','Asks before anything risky',0,'Paying, sending, deleting, submitting, signing in and quitting apps always wait for your yes.'],
  ['model','Works with the model you pick',0,'OpenAI, Anthropic, Google Gemini or OpenRouter, with your own key. Try it first with the Demo model.'],
  ['server','Or your own model server',0,'Point it at Ollama, LM Studio or vLLM on your Mac or a rented GPU, so your screen stays with you.'],
+ ['go','Fennick 360 for Insta360 Studio',1,'A mode that locks Fennick to Insta360 Studio and already knows its steps: import, Auto Frame and preset exports.'],
+ ['model','Cheap to run',1,'Easy steps go to a cheaper model and repeated instructions are cached, so each request stays cheap.'],
  ['paint','A companion in your colour',1,'Baby blue, sage green, the original orange, or any colour you like.']
 ];
 document.getElementById('fgrid').innerHTML=feats.map(([i,t,n,d])=>`<div class="f"><svg viewBox="0 0 44 44" aria-hidden="true">${ic[i]}</svg><div><h3>${t}</h3><p>${d}</p></div></div>`).join('');
