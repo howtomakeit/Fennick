@@ -10,6 +10,7 @@ newest frame, held modifiers and confirmed commands.
 from __future__ import annotations
 
 import asyncio
+import os
 import re
 import sys
 import time
@@ -114,6 +115,11 @@ BACKGROUND_OPENED = (
 # submits the field's form or does nothing; it presses no button).
 # "field" and "combobox": the roles the Rust clients (Windows, Linux) report.
 TEXT_ROLES = {"AXTextField", "AXTextArea", "AXSearchField", "AXComboBox", "field", "combobox"}
+
+# Fennick: the element lines sent to the planner each turn (the client sends up
+# to 150). The first ones are the actionable, enabled elements; ids past the
+# limit still work when the model reads them off the screen another way.
+PROMPT_ELEMENTS = max(20, int(os.environ.get("FENNICK_PROMPT_ELEMENTS", "70") or 70))
 
 
 def moves_focus(cmd: Command) -> bool:
@@ -1772,11 +1778,13 @@ class Brain:
             hints=self.hints,
             dry_run=self.cfg.dry_run,
             space=self.space,
-            elements=table.lines(self.space) if table else None,
-            elements_truncated=bool(table and table.truncated),
+            elements=table.lines(self.space, limit=PROMPT_ELEMENTS) if table else None,
+            elements_truncated=bool(table and (table.truncated or len(table) > PROMPT_ELEMENTS)),
             guide=self.cfg.guide,
             app_notes=self.app_notes.for_app(self.notes_app()) if self.app_notes else None,
         )
+        if hasattr(self.provider, "pick"):
+            self.provider.pick(turn, self.feedback)  # Fennick: cheaper model unless the task looks hard
         context = build_context(**parts)
         # Private hints (the user's memory) and per-app notes reach the model but never the run log.
         logged = build_context(

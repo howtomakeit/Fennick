@@ -34,6 +34,7 @@ from ..clock import SessionClock
 from ..commands import MAX_TYPE_CHARS, quote
 from ..decide import Question, get_decider
 from ..providers import get_provider
+from ..providers.tiered import tiered
 from ..redact import error_text, redact
 from ..safety.acting import AgentActing, LockUnavailable
 from ..safety import egress
@@ -53,7 +54,7 @@ GUIDE_HISTORY = 6  # earlier question/answer pairs a Guide follow-up sees
 # Planners with a local process to start before the first request (Codex's
 # app-server). HTTP providers already reuse one pooled connection.
 WARM_VENDORS = {"chatgpt", "codex"}
-TASK_HISTORY = 6  # earlier requests and how they ended, for follow-ups ("that game", "under that")
+TASK_HISTORY = 4  # earlier requests and how they ended, for follow-ups ("that game", "under that")
 HISTORY_TTL_S = 30 * 60  # an earlier task is context for half an hour
 MAX_MEMORY_CHARS = 2000
 
@@ -78,8 +79,8 @@ CARRY_ON_HINT = (
 HUMAN_CHECK_HINT = (
     "Human checks: if the screen shows a CAPTCHA, an \"I am human\" or \"I'm not a robot\" box, a press-and-hold "
     "check or any other check that asks the user to prove they are human, never click, solve or skip it. Write "
-    'say "Human check on screen: please finish it, I\'ll wait." (that sounds a loud alert), then wait 10000 and '
-    "look again. When it is gone, carry on with the task. If it is still there after 6 looks, write "
+    'say "Human check on screen: please finish it, I\'ll wait." (that sounds a loud alert), then write wait 10000 '
+    "three times and look again. When it is gone, carry on with the task. If it is still there after 4 looks, write "
     'done "Paused at a human check. Say continue when you have finished it."'
 )
 
@@ -1025,7 +1026,12 @@ class Session:
         sink.held.keys = list(self.state.get("held", []))
         guide = self.mode == "guide"
         b = SessionBrain(
-            provider=model or get_provider(provider or cfg.provider, cfg),
+            provider=model
+            or (
+                tiered(get_provider(provider or cfg.provider, cfg), provider or cfg.provider, cfg, get_provider)
+                if planning and not guide
+                else get_provider(provider or cfg.provider, cfg)
+            ),
             decider=decision,
             ring=self.ring,
             executor=sink,
@@ -1106,7 +1112,7 @@ class Session:
             self._history.clear()
             return
         _ = self.history  # expire first
-        self._history.append((self.clock.now(), self.mode, t.title[:300], outcome[:400], t.id in self.user_tasks))
+        self._history.append((self.clock.now(), self.mode, t.title[:200], outcome[:200], t.id in self.user_tasks))
         del self._history[:-TASK_HISTORY]
 
     def turn_busy(self):

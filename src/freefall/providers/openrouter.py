@@ -51,6 +51,13 @@ class OpenRouterProvider(OpenAICompatibleProvider):
             # Keep latency low: no reasoning tokens unless the model requires them.
             p["reasoning"] = {"enabled": False}
         p["usage"] = {"include": True}
+        if "claude" in self.model.lower():
+            # Fennick: Anthropic models cache the system prompt, which is the
+            # same on every turn; later turns read it at a tenth of the price.
+            for m in p["messages"]:
+                if m.get("role") == "system" and isinstance(m.get("content"), str) and m["content"]:
+                    m["content"] = [{"type": "text", "text": m["content"], "cache_control": {"type": "ephemeral"}}]
+                    break
         return p
 
     async def stream(

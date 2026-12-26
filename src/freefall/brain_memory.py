@@ -24,7 +24,7 @@ from pathlib import Path
 MAX_FACTS = 40
 MAX_TASKS = 20
 MAX_CHARS = 300
-MAX_CONTEXT = 3000
+MAX_CONTEXT = 1200
 
 _lock = threading.Lock()
 
@@ -156,5 +156,6 @@ def context() -> str:
         lines += [f"- {f.get('text', '')}" for f in d["facts"]]
     if d["tasks"]:
         lines.append("The user's recent tasks and how they ended (newest first):")
-        lines += [f"- {t.get('at', '')}: asked {t.get('asked', '')!r}; result: {t.get('result', '')}" for t in d["tasks"]]
+        lines += [f"- {t.get('at', '')[:10]}: asked {t.get('asked', '')[:120]!r}; result: {t.get('result', '')[:120]}"
+                  for t in d["tasks"][:8]]
     return "\n".join(lines)[:MAX_CONTEXT]
