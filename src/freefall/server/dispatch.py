@@ -438,6 +438,10 @@ class SessionBrain(Brain):
         name = self.executor.s.state.get("frontmost_app")
         return name if isinstance(name, str) else None
 
+    def target_app(self):
+        """The session's target app (Private mode or a fixture), or None."""
+        return self.executor.s.target_app
+
     def notes_app(self):
         """The target app when the session has one (input goes only there),
         else the app the client reports in front."""

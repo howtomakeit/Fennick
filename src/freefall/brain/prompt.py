@@ -320,6 +320,8 @@ def build_context(
     elements_truncated: bool = False,
     guide: bool = False,
     app_notes: tuple[str, list[str]] | None = None,
+    playbook: tuple[str, list[str]] | None = None,
+    stay_in: str | None = None,
 ) -> str:
     d = frame.display
     grid = space == "norm1000"
@@ -340,6 +342,16 @@ def build_context(
                 "and sends, deletes, payments and credentials still need the user's confirmation):"
             )
             lines.extend(f"- {line}" for line in app_lines)
+    if playbook:
+        app, book = playbook
+        lines.append(
+            f"Fennick's playbook for {app} (how this app works; the safety rules and the user's words come first):"
+        )
+        lines.extend(f"- {line}" for line in book)
+    if stay_in:
+        lines.append(
+            f"You work only in {plain_note(stay_in)}. If the task needs another app, say so in done and stop."
+        )
     screen = f"Screenshot: {frame.width}x{frame.height} px"
     if d is not None:
         unit = "px" if local_platform() == "windows" else "pt"  # the brain's own capture on Windows

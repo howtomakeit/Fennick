@@ -61,6 +61,7 @@ from ..tasks import TaskStore
 from ..telemetry import Telemetry
 from ..types import Frame
 from ..platforms import resolve_platform
+from .playbooks import playbook_for
 from .prompt import build_context, system_prompt
 from .stream_guard import StreamGuard
 
@@ -1782,6 +1783,8 @@ class Brain:
             elements_truncated=bool(table and (table.truncated or len(table) > PROMPT_ELEMENTS)),
             guide=self.cfg.guide,
             app_notes=self.app_notes.for_app(self.notes_app()) if self.app_notes else None,
+            playbook=playbook_for(self.notes_app()),
+            stay_in=self.target_app() if playbook_for(self.target_app()) else None,
         )
         if hasattr(self.provider, "pick"):
             self.provider.pick(turn, self.feedback)  # Fennick: cheaper model unless the task looks hard
@@ -2269,6 +2272,10 @@ class Brain:
         except Exception:
             return None
         return bundles.pop() if len(bundles) == 1 and None not in bundles else None
+
+    def target_app(self) -> str | None:
+        """The one app this run works in (Private mode), or None."""
+        return None
 
     def notes_app(self) -> str | None:
         """The app whose notes this turn may see (None: no notes)."""
